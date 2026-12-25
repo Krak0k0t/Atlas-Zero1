@@ -1,0 +1,6 @@
+{
+  "name": "ATLAS ZERO: The World That Forgot Itself",
+  "description": "3D browser adventure RPG set aboard the expedition ship Meridian off the coast of Eydor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
