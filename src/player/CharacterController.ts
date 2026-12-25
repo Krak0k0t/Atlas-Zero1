@@ -180,6 +180,7 @@ export class CharacterController {
   public setLandWorldPosition(x: number, y: number, z: number, heading?: number): void {
     this.transition = null;
     const prevMode = this.locationMode;
+    const prevLabel = this.currentZoneLabel;
     this.locationMode = 'land';
     if (this.model.root.parent !== this.worldRoot) {
       this.worldRoot.add(this.model.root);
@@ -196,7 +197,7 @@ export class CharacterController {
     this.currentZoneLabel = resolved.zoneLabel;
     this.syncModelTransform();
     this.syncAudioZone();
-    if (prevMode !== 'land') {
+    if (prevMode !== 'land' || resolved.zoneLabel !== prevLabel) {
       this.bus.emit('location:changed', { mode: 'land', zoneLabel: this.currentZoneLabel });
     }
   }

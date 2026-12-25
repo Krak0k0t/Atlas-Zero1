@@ -260,7 +260,7 @@ export class GameEngine {
       initialSettings
     );
     if (this.character.getLocationMode() === 'land') {
-      this.cameraController.alignBehindCharacter(3.55);
+      this.cameraController.alignBehindCharacter(3.55, true);
     }
 
     this.graphics = new GraphicsPipeline(
@@ -328,6 +328,7 @@ export class GameEngine {
         this.cameraController.setSailingHelmMode(false);
         this.cameraController.resetView();
         this.story.resetProgress();
+        this.syncObservatoryWorldState(true);
       },
       onExitSpyglass: () => this.cameraController.setSpyglassActive(false),
       onOpenAtlasChart: () => this.story.openAtlasZero(),
@@ -350,6 +351,7 @@ export class GameEngine {
         const res = this.story.tryEngageAstrolabeLock();
         if (res.solved) {
           this.syncObservatoryWorldState(false);
+          this.cameraController.frameObservatoryDomeReveal();
         }
         return res;
       },
@@ -483,6 +485,7 @@ export class GameEngine {
         this.cameraController.setSailingHelmMode(false);
         this.cameraController.resetView();
         this.story.resetProgress();
+        this.syncObservatoryWorldState(true);
       },
       triggerAtlasReveal: () => this.ui.triggerAtlasRevealForTest(),
       // Task 6 + Mouse 3.txt bridge & verification helpers
@@ -503,6 +506,8 @@ export class GameEngine {
           worldPos: [Number(w.x.toFixed(3)), Number(w.y.toFixed(3)), Number(w.z.toFixed(3))],
           heading: Number(this.character.getHeading().toFixed(4)),
           worldHeading: Number(this.character.getWorldHeading().toFixed(4)),
+          audioZone: this.audio.getAudioZone(),
+          activeRegionId: this.extensions.getActiveRegionId(),
           camera: this.cameraController.getCameraAngles(),
           controlScheme: this.settings.get().controlScheme,
         };
@@ -513,13 +518,23 @@ export class GameEngine {
       },
       engageAstrolabe: () => {
         const res = this.story.tryEngageAstrolabeLock();
-        if (res.solved) this.syncObservatoryWorldState(false);
+        if (res.solved) {
+          this.syncObservatoryWorldState(false);
+          this.cameraController.frameObservatoryDomeReveal();
+        }
         return res;
       },
       openAstrolabe: () => this.bus.emit('observatory:openAstrolabe', {}),
       setLandPosition: (x: number, y: number, z: number, heading?: number) => {
         this.character.setLandWorldPosition(x, y, z, heading);
-        this.cameraController.alignBehindCharacter(3.55);
+        this.cameraController.alignBehindCharacter(3.55, true);
+      },
+      advanceSim: (steps = 1, dt = 0.04, render = true) => {
+        const clampedDt = Math.min(0.05, Math.max(0.005, dt));
+        for (let i = 0; i < Math.min(400, Math.max(1, steps)); i++) {
+          this.stepSimulation(clampedDt);
+        }
+        if (render) this.graphics.render();
       },
       getNpcList: () =>
         this.npcSystem.npcs.map((n) => ({
@@ -601,8 +616,31 @@ export class GameEngine {
   };
 
   private step(dt: number): void {
-    if (!this.paused) {
-      this.elapsedSimTime += dt;
+    this.stepSimulation(dt);
+    this.graphics.render();
+
+    // Performance & GPU memory telemetry sampling
+    this.fpsFrames += 1;
+    this.fpsAccum += dt;
+    if (this.fpsAccum >= 0.5) {
+      const fps = Math.round(this.fpsFrames / this.fpsAccum);
+      const frameMs = (this.fpsAccum / this.fpsFrames) * 1000;
+      this.bus.emit('telemetry:updated', {
+        fps,
+        frameMs,
+        drawCalls: this.renderer.info.render.calls,
+        triangles: this.renderer.info.render.triangles,
+        geometries: this.renderer.info.memory.geometries,
+        textures: this.renderer.info.memory.textures,
+      });
+      this.fpsFrames = 0;
+      this.fpsAccum = 0;
+    }
+  }
+
+  private stepSimulation(dt: number): void {
+    if (this.paused) return;
+    this.elapsedSimTime += dt;
 
       const { dx, dy } = this.input.consumeLookDelta();
       const zoom = this.input.consumeZoomDelta();
@@ -706,11 +744,19 @@ export class GameEngine {
           this.npcSystem.setPlayerWorldPosition(this.tmpPlayerWorld);
           this.interactions.update(this.tmpPlayerWorld, this.cameraController.camera);
 
-          if (
-            this.character.getLocationMode() === 'land' &&
-            this.character.getCurrentZoneId() === 'observatory_courtyard'
-          ) {
-            this.story.markObservatoryReached();
+          if (this.character.getLocationMode() === 'land') {
+            const zId = this.character.getCurrentZoneId();
+            const inObsRegion =
+              zId.startsWith('cliff_') ||
+              zId.startsWith('overlook_') ||
+              zId === 'abandoned_watchpost' ||
+              zId === 'chasm_stone_bridge' ||
+              zId === 'bridge_north_landing' ||
+              zId.startsWith('observatory_');
+            this.extensions.setActiveRegionId(inObsRegion ? 'old_observatory' : 'port_caldera');
+            if (zId === 'observatory_courtyard') {
+              this.story.markObservatoryReached();
+            }
           }
 
           // Drive realistic protagonist gaze: gently look at camera in Portrait mode or focused interactable
@@ -737,27 +783,6 @@ export class GameEngine {
         this.ui.updateCompass(this.cameraController.getCompassDegrees(), navSnap);
         this.ui.updateMaritimeHud(navSnap);
       }
-    }
-
-    this.graphics.render();
-
-    // Performance & GPU memory telemetry sampling
-    this.fpsFrames += 1;
-    this.fpsAccum += dt;
-    if (this.fpsAccum >= 0.5) {
-      const fps = Math.round(this.fpsFrames / this.fpsAccum);
-      const frameMs = (this.fpsAccum / this.fpsFrames) * 1000;
-      this.bus.emit('telemetry:updated', {
-        fps,
-        frameMs,
-        drawCalls: this.renderer.info.render.calls,
-        triangles: this.renderer.info.render.triangles,
-        geometries: this.renderer.info.memory.geometries,
-        textures: this.renderer.info.memory.textures,
-      });
-      this.fpsFrames = 0;
-      this.fpsAccum = 0;
-    }
   }
 
   private syncObservatoryWorldState(immediate: boolean): void {

@@ -67,6 +67,17 @@ export class EngineExtensionRegistry {
       load: async () => undefined,
       unload: () => undefined,
     });
+
+    // Register Eastern Cliffs & Old Observatory region unlocked in Task 7
+    this.registerRegion({
+      id: 'old_observatory',
+      name: 'Восточные утёсы и Старая Обсерватория Кальдеры',
+      civilizationId: 'morven',
+      coordinates: { x: 70, z: -343.5 },
+      rewriteVersion: 0,
+      load: async () => undefined,
+      unload: () => undefined,
+    });
   }
 
   public setActiveRegionId(regionId: string): void {

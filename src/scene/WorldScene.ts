@@ -118,6 +118,7 @@ export class WorldScene {
   }
 
   public update(elapsed: number, dt: number, cameraWorldPos: THREE.Vector3): void {
+    this.lighting.updateShadowFocus(cameraWorldPos);
     this.ship.update(elapsed, dt, this.shipMotionEnabled);
     this.environment.update(elapsed, dt, cameraWorldPos);
     this.observatoryArea.update(elapsed, dt);

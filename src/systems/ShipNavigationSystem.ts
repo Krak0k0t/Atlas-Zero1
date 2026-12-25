@@ -579,6 +579,9 @@ export class ShipNavigationSystem {
   }
 
   private resolveCoastalHazards(): void {
+    if (this.arrivedAtCaldera && !this.helmActive && Math.abs(this.forwardSpeed) < 0.05) {
+      return;
+    }
     let collided = false;
     const fwdX = -Math.sin(this.headingRad);
     const fwdZ = -Math.cos(this.headingRad);

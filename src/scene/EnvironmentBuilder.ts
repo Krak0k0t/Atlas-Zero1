@@ -786,6 +786,11 @@ export class EnvironmentBuilder {
         const rad = Math.sqrt(hash2(idxSeed, 2.7)) * c.r;
         const x = c.cx + Math.cos(ang) * rad;
         const z = c.cz + Math.sin(ang) * rad;
+        // Keep the playable Eastern Cliffs Road, Chasm Bridge & Old Observatory complex completely clear
+        // (ObservatoryExpeditionArea places its own grounded multi-tier coastal cypresses on cliff ledges)
+        if (x >= 55 && x <= 114 && z >= -362 && z <= -278) {
+          continue;
+        }
         const scale = 0.72 + hash2(idxSeed, 4.1) * 0.95;
         const y = c.y - (rad / c.r) * 4.5 + (hash2(idxSeed, 6.2) - 0.5) * 2.5;
         placements.push([x, y, z, scale]);
@@ -1437,7 +1442,7 @@ export class EnvironmentBuilder {
     buildTimberPier(44.5, -265.5, 0.22, 18);
     buildTimberPier(60.5, -270.5, 0.3, 20);
 
-    // 3. Three Wooden Harbor Dockside Cargo Cranes with pulley block, winch, visible hemp cable, hook & sling straps (Task 7 Sec 11)
+    // 3. Three Wooden Harbor Dockside Cargo Cranes with pulley block, bracketed winch, visible hemp cable, hook & sling straps (Task 7 Sec 11)
     const buildHarborCrane = (cx: number, cy: number, cz: number, rotY: number) => {
       const crane = new THREE.Group();
       crane.position.set(cx, cy, cz);
@@ -1446,10 +1451,24 @@ export class EnvironmentBuilder {
       base.position.y = 1.1;
       const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 9.5, 8), timberMat);
       mast.position.y = 6.2;
-      // Wooden rope winch drum & crank mounted on the mast base
-      const winchDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.9, 10), ropeMat);
+      // Timber & forged-iron winch cheek brackets bolted solidly to the crane mast + rope drum & crank
+      const winchDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.84, 10), ropeMat);
       winchDrum.rotation.z = Math.PI * 0.5;
-      winchDrum.position.set(0, 2.8, 0.48);
+      winchDrum.position.set(0, 2.8, 0.52);
+      const winchAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.24, 8), ironMat);
+      winchAxle.rotation.z = Math.PI * 0.5;
+      winchAxle.position.set(0, 2.8, 0.52);
+      const crankArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.08), ironMat);
+      crankArm.position.set(0.62, 2.98, 0.52);
+      const crankGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.24, 6), timberMat);
+      crankGrip.rotation.z = Math.PI * 0.5;
+      crankGrip.position.set(0.74, 3.16, 0.52);
+      for (const bx of [-0.46, 0.46]) {
+        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.32, 0.72), ironMat);
+        bracket.position.set(bx, 2.8, 0.28);
+        crane.add(bracket);
+      }
+
       const jib = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.38, 8.6), timberMat);
       jib.position.set(0, 9.2, 3.2);
       jib.rotation.x = -0.35;
@@ -1457,18 +1476,20 @@ export class EnvironmentBuilder {
       strut.position.set(0, 6.2, 2.1);
       strut.rotation.x = -0.82;
 
-      // Exact jib tip pulley block (jib tip at y=10.65, z=7.12)
-      const tipY = 10.62;
-      const tipZ = 7.12;
+      // Exact jib tip pulley block (center (0, 9.2, 3.2), halfLen=4.3, rotX=-0.35 => tipY=10.674, tipZ=7.239)
+      const tipY = 10.67;
+      const tipZ = 7.24;
       const pulleyBlock = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.24, 12), ironMat);
       pulleyBlock.rotation.z = Math.PI * 0.5;
-      pulleyBlock.position.set(0, tipY - 0.14, tipZ);
-      const pulleyAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.46, 8), goldRoofMat);
+      pulleyBlock.position.set(0, tipY - 0.16, tipZ);
+      const pulleyStrap = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.46, 0.26), ironMat);
+      pulleyStrap.position.set(0, tipY - 0.08, tipZ);
+      const pulleyAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.48, 8), goldRoofMat);
       pulleyAxle.rotation.z = Math.PI * 0.5;
-      pulleyAxle.position.set(0, tipY - 0.14, tipZ);
+      pulleyAxle.position.set(0, tipY - 0.16, tipZ);
 
-      // Back hoist line running from winch drum up to pulley block
-      const backA = new THREE.Vector3(0, 2.95, 0.55);
+      // Back hoist line running from winch drum up to jib pulley block
+      const backA = new THREE.Vector3(0, 2.95, 0.62);
       const backB = new THREE.Vector3(0, tipY, tipZ);
       const backLen = backA.distanceTo(backB);
       const backLine = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, backLen, 6), ropeMat);
@@ -1478,37 +1499,53 @@ export class EnvironmentBuilder {
         backB.clone().sub(backA).normalize()
       );
 
-      // Visible thick hemp hoist cable from pulley straight down to forged iron hook & spreader bar
-      const hookY = 6.25;
-      const dropLen = tipY - 0.14 - hookY;
+      // Visible thick hemp hoist cable from pulley straight down to forged iron hook, bridle & spreader beam
+      const hookY = 6.45;
+      const dropLen = tipY - 0.16 - hookY;
       const rope = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, dropLen, 7), ropeMat);
       rope.position.set(0, hookY + dropLen * 0.5, tipZ);
-      const hookRing = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.065, 7, 12), ironMat);
+      const hookRing = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 7, 12), ironMat);
       hookRing.position.set(0, hookY, tipZ);
-      const spreaderBar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.12, 0.14), ironMat);
-      spreaderBar.position.set(0, hookY - 0.24, tipZ);
 
-      // Suspended wooden cargo crate with 4 visible diagonal hemp sling straps + wrap band
-      const crateY = 4.95;
+      const spreaderY = 5.95;
+      const spreaderBar = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.12, 0.14), ironMat);
+      spreaderBar.position.set(0, spreaderY, tipZ);
+
+      // Upper twin bridle chains from forged iron hook down to both ends of the spreader bar
+      const hookPt = new THREE.Vector3(0, hookY - 0.14, tipZ);
+      for (const sx of [-0.68, 0.68]) {
+        const endPt = new THREE.Vector3(sx, spreaderY + 0.04, tipZ);
+        const bLen = hookPt.distanceTo(endPt);
+        const bridle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, bLen, 6), ironMat);
+        bridle.position.copy(hookPt).add(endPt).multiplyScalar(0.5);
+        bridle.quaternion.setFromUnitVectors(
+          new THREE.Vector3(0, 1, 0),
+          endPt.clone().sub(hookPt).normalize()
+        );
+        crane.add(bridle);
+      }
+
+      // Suspended wooden cargo crate with 4 taut diagonal hemp sling straps from the spreader bar ends + wrap band
+      const crateY = 4.75;
       const slingCrate = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.25, 1.45), crateMat);
       slingCrate.position.set(0, crateY, tipZ);
       const wrapBand = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 1.52), ropeMat);
       wrapBand.position.set(0, crateY + 0.1, tipZ);
 
-      const topHookPt = new THREE.Vector3(0, hookY - 0.24, tipZ);
       for (const [cxOff, czOff] of [
         [-0.7, -0.7],
         [0.7, -0.7],
         [-0.7, 0.7],
         [0.7, 0.7],
       ] as const) {
+        const barAnchor = new THREE.Vector3(Math.sign(cxOff) * 0.68, spreaderY - 0.04, tipZ);
         const cornerPt = new THREE.Vector3(cxOff, crateY + 0.58, tipZ + czOff);
-        const sLen = topHookPt.distanceTo(cornerPt);
+        const sLen = barAnchor.distanceTo(cornerPt);
         const strap = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, sLen, 5), ropeMat);
-        strap.position.copy(topHookPt).add(cornerPt).multiplyScalar(0.5);
+        strap.position.copy(barAnchor).add(cornerPt).multiplyScalar(0.5);
         strap.quaternion.setFromUnitVectors(
           new THREE.Vector3(0, 1, 0),
-          cornerPt.clone().sub(topHookPt).normalize()
+          cornerPt.clone().sub(barAnchor).normalize()
         );
         crane.add(strap);
       }
@@ -1517,9 +1554,13 @@ export class EnvironmentBuilder {
         base,
         mast,
         winchDrum,
+        winchAxle,
+        crankArm,
+        crankGrip,
         jib,
         strut,
         pulleyBlock,
+        pulleyStrap,
         pulleyAxle,
         backLine,
         rope,

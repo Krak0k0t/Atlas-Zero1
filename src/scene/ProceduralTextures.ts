@@ -56,6 +56,8 @@ export interface ProceduralTexturePack {
   crateWood: MaterialTextureSet;
   brass: THREE.CanvasTexture;
   atlasPage: THREE.CanvasTexture;
+  weatheredObservatoryStone: MaterialTextureSet;
+  observatoryStarChart: THREE.CanvasTexture;
   softMist: THREE.CanvasTexture;
   cloudPuff: THREE.CanvasTexture;
 }
@@ -71,6 +73,8 @@ export function buildProceduralTextures(resources: ResourceManager): ProceduralT
   const crateWood = createCrateWoodSet(resources);
   const brass = createBrassTexture(resources);
   const atlasPage = createAtlasPageTexture(resources);
+  const weatheredObservatoryStone = createWeatheredObservatoryStoneSet(resources);
+  const observatoryStarChart = createObservatoryStarChartTexture(resources);
   const softMist = createRadialCloudTexture(resources, 'soft_mist', 77, 0.72);
   const cloudPuff = createRadialCloudTexture(resources, 'cloud_puff', 91, 0.92);
 
@@ -85,6 +89,8 @@ export function buildProceduralTextures(resources: ResourceManager): ProceduralT
     crateWood,
     brass,
     atlasPage,
+    weatheredObservatoryStone,
+    observatoryStarChart,
     softMist,
     cloudPuff,
   };
@@ -733,4 +739,206 @@ function createRadialCloudTexture(
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return resources.registerTexture(key, tex);
+}
+
+/**
+ * Salt-eroded, cracked ancient limestone masonry for the Eastern Cliffs fortifications
+ * and the Old Observatory of Caldera (Task 7 Sections 3 & 4).
+ */
+function createWeatheredObservatoryStoneSet(resources: ResourceManager): MaterialTextureSet {
+  const size = 512;
+  const rand = mulberry32(707);
+  const [cCanvas, cCtx] = makeCanvas(size, size);
+  const [bCanvas, bCtx] = makeCanvas(size, size);
+
+  // Eroded dark mortar background
+  cCtx.fillStyle = '#4c463c';
+  cCtx.fillRect(0, 0, size, size);
+  bCtx.fillStyle = '#2c2c2c';
+  bCtx.fillRect(0, 0, size, size);
+
+  // Irregular dressed ashlar limestone courses with warm coastal ochre & salt-spray patina
+  const courseHeights = [64, 56, 72, 60, 68, 58, 70, 64];
+  let y = 0;
+  for (let row = 0; row < courseHeights.length; row++) {
+    const h = courseHeights[row]!;
+    let x = row % 2 === 0 ? 0 : -44;
+    while (x < size) {
+      const w = 78 + Math.floor(rand() * 58);
+      const tone = 148 + Math.floor((rand() - 0.5) * 34);
+      const warm = Math.floor((rand() - 0.35) * 18);
+      const r = Math.min(220, Math.max(95, tone + warm + 8));
+      const g = Math.min(212, Math.max(90, tone + warm * 0.6));
+      const b = Math.min(198, Math.max(82, tone - 12));
+
+      cCtx.fillStyle = `rgb(${r},${g},${b})`;
+      cCtx.fillRect(x + 3, y + 3, w - 6, h - 6);
+
+      const bumpShade = 150 + Math.floor((rand() - 0.5) * 44);
+      bCtx.fillStyle = `rgb(${bumpShade},${bumpShade},${bumpShade})`;
+      bCtx.fillRect(x + 3, y + 3, w - 6, h - 6);
+
+      // Wind-driven salt efflorescence & coastal lichen streaks
+      if (rand() > 0.55) {
+        cCtx.fillStyle =
+          rand() > 0.45
+            ? `rgba(232, 224, 206, ${0.12 + rand() * 0.14})`
+            : `rgba(74, 86, 62, ${0.14 + rand() * 0.16})`;
+        cCtx.fillRect(x + 4 + rand() * (w * 0.3), y + 4, w * (0.28 + rand() * 0.35), h - 8);
+      }
+
+      // Chipped block corner weathering
+      if (rand() > 0.65) {
+        cCtx.fillStyle = 'rgba(54, 48, 40, 0.45)';
+        cCtx.fillRect(x + 3, y + 3, 9, 9);
+        bCtx.fillStyle = '#383838';
+        bCtx.fillRect(x + 3, y + 3, 9, 9);
+      }
+
+      x += w;
+    }
+    y += h;
+  }
+
+  // Deep weathered masonry cracks running across stones
+  for (let i = 0; i < 18; i++) {
+    let cx = rand() * size;
+    let cy = rand() * size;
+    const steps = 4 + Math.floor(rand() * 5);
+    cCtx.strokeStyle = `rgba(42, 36, 30, ${0.42 + rand() * 0.3})`;
+    cCtx.lineWidth = 1.2 + rand() * 1.4;
+    bCtx.strokeStyle = '#181818';
+    bCtx.lineWidth = 2.0;
+    cCtx.beginPath();
+    bCtx.beginPath();
+    cCtx.moveTo(cx, cy);
+    bCtx.moveTo(cx, cy);
+    for (let s = 0; s < steps; s++) {
+      cx += (rand() - 0.5) * 34;
+      cy += 10 + rand() * 26;
+      cCtx.lineTo(cx, cy);
+      bCtx.lineTo(cx, cy);
+    }
+    cCtx.stroke();
+    bCtx.stroke();
+  }
+
+  // Subtle pitted limestone surface grain
+  for (let p = 0; p < 1600; p++) {
+    const px = rand() * size;
+    const py = rand() * size;
+    const d = rand() > 0.5;
+    cCtx.fillStyle = d ? 'rgba(40,34,26,0.12)' : 'rgba(235,226,208,0.12)';
+    cCtx.fillRect(px, py, 2.5, 2.5);
+    bCtx.fillStyle = d ? 'rgba(55,55,55,0.2)' : 'rgba(215,215,215,0.18)';
+    bCtx.fillRect(px, py, 2.5, 2.5);
+  }
+
+  const map = resources.registerTexture(
+    'obs_weathered_stone_map',
+    configureRepeatTexture(cCanvas, 2, 2, true)
+  );
+  const bumpMap = resources.registerTexture(
+    'obs_weathered_stone_bump',
+    configureRepeatTexture(bCanvas, 2, 2, false)
+  );
+  return { map, bumpMap };
+}
+
+/**
+ * High-detail Zero Meridian celestial planisphere & star chart texture
+ * displayed on the Ground Hall Star Chart table and framed wall plaques.
+ */
+function createObservatoryStarChartTexture(resources: ResourceManager): THREE.CanvasTexture {
+  const size = 512;
+  const [canvas, ctx] = makeCanvas(size, size);
+
+  const grad = ctx.createRadialGradient(size * 0.5, size * 0.5, 30, size * 0.5, size * 0.5, size * 0.68);
+  grad.addColorStop(0, '#f0e2be');
+  grad.addColorStop(0.68, '#d4bc8c');
+  grad.addColorStop(1, '#9b7b4c');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  // Double engraved cartographic border
+  ctx.strokeStyle = '#4c3219';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, size - 28, size - 28);
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(22, 22, size - 44, size - 44);
+
+  // Deep midnight-indigo celestial hemisphere disc in center
+  const cx = size * 0.5;
+  const cy = size * 0.5;
+  ctx.fillStyle = '#152231';
+  ctx.beginPath();
+  ctx.arc(cx, cy, 178, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#c89b44';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Concentric declination & horizon rings + 60-degree azimuth spokes
+  ctx.strokeStyle = 'rgba(218, 178, 96, 0.42)';
+  ctx.lineWidth = 1.3;
+  for (const r of [56, 108, 152, 198]) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  const labels = ['I · Якорь', 'II · Фонарь', 'III · Киль', 'IV · Корона', 'V · Маяк', 'VI · Компас'];
+  for (let i = 0; i < 6; i++) {
+    const ang = -Math.PI * 0.5 + (i * Math.PI) / 3;
+    ctx.strokeStyle = 'rgba(218, 178, 96, 0.35)';
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(ang) * 198, cy + Math.sin(ang) * 198);
+    ctx.stroke();
+
+    const lx = cx + Math.cos(ang) * 130;
+    const ly = cy + Math.sin(ang) * 130;
+    // Highlight IV · Корона (index 3) with a double golden ink circle!
+    if (i === 3) {
+      ctx.strokeStyle = '#f5cb66';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 26, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(lx, ly, 33, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = i === 3 ? '#ffe699' : '#d7e6f2';
+    ctx.beginPath();
+    ctx.arc(lx, ly, i === 3 ? 5 : 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = i === 3 ? '#ffd978' : '#b7d0dc';
+    ctx.font = i === 3 ? 'bold 13px Georgia, serif' : '11px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labels[i]!, cx + Math.cos(ang) * 165, cy + Math.sin(ang) * 165 + 4);
+  }
+
+  // Crimson dotted Iliar shift arc & 120° SE +07°00′ annotation
+  ctx.strokeStyle = '#d45a46';
+  ctx.setLineDash([6, 4]);
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(Math.PI / 6) * 176, cy + Math.sin(Math.PI / 6) * 176);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#4c3219';
+  ctx.font = 'bold 16px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('КАРТА НУЛЕВОГО МЕРИДИАНА', cx, 46);
+  ctx.font = 'italic 13px Georgia, serif';
+  ctx.fillText('120° ЮВ · IV Корона · +07°00′', cx, size - 32);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return resources.registerTexture('obs_star_chart_tex', tex);
 }

@@ -147,22 +147,22 @@ export class AtlasModal {
           <circle cx="158" cy="134" r="4" fill="#5c3d1e" />
           <g id="atlas-caldera-anomaly" class="atlas-iliar-contour" filter="url(#inkGlow)">
             <circle cx="168" cy="135" r="14" fill="rgba(166,54,38,0.18)" stroke="#a63626" stroke-width="1.6" stroke-dasharray="3 2" />
-            <text x="168" y="114" text-anchor="middle" fill="#8b2618" font-size="8.5" font-weight="bold" font-family="Georgia, serif">Архив · №418-М (-14 лет)</text>
+            <text x="160" y="109" text-anchor="middle" fill="#8b2618" font-size="8.4" font-weight="bold" font-family="Georgia, serif">Архив · №418-М (-14 лет)</text>
           </g>
           <!-- Task 7: Old Observatory Eastern Cliff Landmark Pin -->
           <g id="atlas-observatory-pin" class="atlas-iliar-contour">
-            <path d="M 176 135 Q 204 126, 218 106" fill="none" stroke="#855a24" stroke-width="1.5" stroke-dasharray="3 2" />
-            <polygon points="218,98 224,108 212,108" fill="#3a6e63" stroke="#d49e40" stroke-width="1.3" />
-            <text x="226" y="102" fill="#2d4c45" font-size="8.6" font-weight="bold" font-family="Georgia, serif">Старая Обсерватория</text>
-            <text x="226" y="112" fill="#6b4825" font-size="7.5" font-style="italic" font-family="Georgia, serif">Восточный утёс</text>
+            <path d="M 176 135 Q 204 126, 222 96" fill="none" stroke="#855a24" stroke-width="1.5" stroke-dasharray="3 2" />
+            <polygon points="222,88 228,98 216,98" fill="#3a6e63" stroke="#d49e40" stroke-width="1.3" />
+            <text x="234" y="91" fill="#234840" font-size="8.8" font-weight="bold" font-family="Georgia, serif">Старая Обсерватория</text>
+            <text x="234" y="101" fill="#6b4825" font-size="7.6" font-style="italic" font-family="Georgia, serif">Восточные утёсы</text>
           </g>
           <!-- Task 7: Sighting line from Old Observatory to unmapped Sixth Observer coordinate (41°18′N, 07°00′E) -->
           <g id="atlas-observatory-sightline" class="atlas-iliar-contour" filter="url(#inkGlow)">
-            <line x1="218" y1="104" x2="342" y2="218" stroke="#1e8a78" stroke-width="2.0" stroke-dasharray="5 3" />
-            <circle cx="342" cy="218" r="10" fill="rgba(30,138,120,0.22)" stroke="#1e8a78" stroke-width="1.8" />
-            <circle cx="342" cy="218" r="3.5" fill="#d49e40" />
-            <text x="342" y="239" text-anchor="middle" fill="#185c50" font-size="8.6" font-weight="bold" font-family="Georgia, serif">41°18′ с. ш. · 07°00′ в. д.</text>
-            <text x="342" y="249" text-anchor="middle" fill="#5e3e1c" font-size="7.6" font-style="italic" font-family="Georgia, serif">Точка сдвига · 6-й наблюдатель</text>
+            <line x1="222" y1="95" x2="318" y2="238" stroke="#1e8a78" stroke-width="2.1" stroke-dasharray="5 3" />
+            <circle cx="318" cy="238" r="10" fill="rgba(30,138,120,0.22)" stroke="#1e8a78" stroke-width="1.8" />
+            <circle cx="318" cy="238" r="3.5" fill="#d49e40" />
+            <text x="318" y="260" text-anchor="middle" fill="#185c50" font-size="8.8" font-weight="bold" font-family="Georgia, serif">41°18′ с. ш. · 07°00′ в. д.</text>
+            <text x="318" y="271" text-anchor="middle" fill="#5e3e1c" font-size="7.8" font-style="italic" font-family="Georgia, serif">Точка сдвига · 6-й наблюдатель</text>
           </g>
           <text x="166" y="130" fill="#3e2610" font-size="11" font-weight="bold" font-family="Georgia, serif">Порт Кальдера</text>
           <circle cx="102" cy="158" r="3" fill="#6b4825" />
@@ -186,7 +186,7 @@ export class AtlasModal {
           <!-- Anomalous dotted course line drifting east into uncharted ocean -->
           <path d="M 196 176 Q 290 198, 378 164" fill="none" stroke="#a63626" stroke-width="1.6" stroke-dasharray="5 4" />
           <!-- Uncharted sea label -->
-          <text x="275" y="274" fill="rgba(92,61,30,0.45)" font-size="11" font-style="italic" letter-spacing="2" font-family="Georgia, serif">НЕИЗВЕДАННЫЕ ВОДЫ</text>
+          <text x="275" y="302" fill="rgba(92,61,30,0.45)" font-size="11" font-style="italic" letter-spacing="2" font-family="Georgia, serif">НЕИЗВЕДАННЫЕ ВОДЫ</text>
           <!-- Phantom self-inscribing silhouette of vanished city ILIAR -->
           <g id="atlas-iliar-contour" class="atlas-iliar-contour" filter="url(#inkGlow)">
             <path d="M 352 174 C 344 138, 374 114, 412 122 C 446 130, 456 168, 426 192 C 394 214, 360 202, 352 174 Z"

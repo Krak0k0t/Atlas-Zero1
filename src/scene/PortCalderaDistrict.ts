@@ -1245,9 +1245,9 @@ export class PortCalderaDistrict {
       treadInst.instanceMatrix.needsUpdate = true;
       stair.add(treadInst);
       for (const side of [-1.95, 1.95]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.24, 4.1), oakMat);
-        rail.position.set(side, 3.82, 0);
-        rail.rotation.x = 0.29;
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 3.72), oakMat);
+        rail.position.set(side, 4.32, 0);
+        rail.rotation.x = 0.295;
         const pTop = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.2, 6), oakMat);
         pTop.position.set(side, 4.3, -1.75);
         const pBot = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 1.2, 6), oakMat);

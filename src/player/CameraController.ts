@@ -134,12 +134,24 @@ export class CameraController {
     };
   }
 
-  public alignBehindCharacter(distance?: number): void {
+  public alignBehindCharacter(distance?: number, snap = false): void {
     this.targetYaw = this.character.getWorldHeading();
     this.targetPitch = 0.17;
     if (distance !== undefined) {
       this.targetDistance = THREE.MathUtils.clamp(distance, MIN_DISTANCE, MAX_DISTANCE);
     }
+    if (snap) {
+      this.currentYaw = this.targetYaw;
+      this.currentPitch = this.targetPitch;
+      this.currentDistance = this.targetDistance;
+      this.initialized = false;
+    }
+  }
+
+  /** Gently tilts the camera upward without snapping when the Astrolabe opens the dome & telescope */
+  public frameObservatoryDomeReveal(): void {
+    this.targetPitch = -0.22;
+    this.targetDistance = Math.max(this.targetDistance, 3.85);
   }
 
   /** Compass heading in degrees (0 = North/-Z, 90 = East/+X, 180 = South/+Z, 270 = West/-X) */

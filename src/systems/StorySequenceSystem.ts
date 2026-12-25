@@ -543,18 +543,18 @@ export class StorySequenceSystem {
     this.inspectedObjects.add(objectId);
     let changed = isNew;
 
-    // Unlock the clues synthesis journal entry once player inspects at least 2 of the 3 primary clue sources
+    // Complete clue gathering step & unlock synthesis journal entry once all 3 primary clues are inspected
     const clueIds = ['obs_coordinate_tablet', 'obs_star_chart', 'obs_observation_log'];
     const foundCount = clueIds.filter((id) => this.inspectedObjects.has(id)).length;
-    if (foundCount >= 2 && !this.completedStepIds.has('step_gather_obs_clues')) {
-      this.completedStepIds.add('step_climb_to_observatory');
-      this.completedStepIds.add('step_gather_obs_clues');
-      if (foundCount >= 3) {
-        this.journal.unlockDiscovery('entry_observatory_clues_compiled');
+    if (foundCount >= 3) {
+      if (!this.completedStepIds.has('step_gather_obs_clues')) {
+        this.completedStepIds.add('step_climb_to_observatory');
+        this.completedStepIds.add('step_gather_obs_clues');
+        changed = true;
       }
-      changed = true;
-    } else if (foundCount >= 3) {
-      this.journal.unlockDiscovery('entry_observatory_clues_compiled');
+      if (this.journal.unlockDiscovery('entry_observatory_clues_compiled')) {
+        changed = true;
+      }
     }
 
     if (changed) {
@@ -948,8 +948,15 @@ export class StorySequenceSystem {
     const locationMode = this.voyageHooks?.getLocationMode() ?? 'ship';
     const playerHeading = this.voyageHooks?.getPlayerHeading() ?? 0;
     const dialogueState = this.voyageHooks?.exportDialogueState() ?? { flags: [], visitedOptions: [] };
+    const currentRegionId = this.extensions.getActiveRegionId();
+    const resolvedRegionId =
+      currentRegionId === 'old_observatory'
+        ? 'old_observatory'
+        : this.stage === 'caldera_arrived'
+        ? 'port_caldera'
+        : currentRegionId;
     return this.extensions.saveSlot(AUTOSAVE_SLOT_ID, {
-      activeRegionId: this.stage === 'caldera_arrived' ? 'port_caldera' : this.extensions.getActiveRegionId(),
+      activeRegionId: resolvedRegionId,
       playerPosition: pos,
       unlockedEntryIds: journalState.unlockedEntryIds,
       completedObjectiveIds: journalState.completedObjectiveIds,
@@ -1124,7 +1131,9 @@ export class StorySequenceSystem {
       }
     }
 
-    if (this.stage === 'caldera_arrived' || saved.activeRegionId === 'port_caldera') {
+    if (saved.activeRegionId === 'old_observatory') {
+      this.extensions.setActiveRegionId('old_observatory');
+    } else if (this.stage === 'caldera_arrived' || saved.activeRegionId === 'port_caldera') {
       this.extensions.setActiveRegionId('port_caldera');
     } else {
       this.extensions.setActiveRegionId('meridian_anchorage');
@@ -1160,6 +1169,7 @@ export class StorySequenceSystem {
     this.activeQuestIds.add('quest_explore_meridian');
     this.loadedFromSave = false;
     this.extensions.setActiveRegionId('meridian_anchorage');
+    this.voyageHooks?.setObservatoryGateUnlocked?.(false);
     this.voyageHooks?.resetShipState();
     this.voyageHooks?.resetDialogueState();
     this.journal.resetState();

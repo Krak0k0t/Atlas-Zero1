@@ -75,6 +75,12 @@ export class AstrolabeModal {
               </defs>
               <circle cx="140" cy="140" r="128" fill="#101820" stroke="#475b6b" stroke-width="2" />
               <circle cx="140" cy="140" r="30" fill="url(#astroCoreGlow)" />
+              <!-- 6 engraved 60-degree brass bezel calibration ticks -->
+              <g stroke="rgba(216,178,100,0.45)" stroke-width="1.4">
+                <line x1="140" y1="14" x2="140" y2="266" />
+                <line x1="31" y1="77" x2="249" y2="203" />
+                <line x1="249" y1="77" x2="31" y2="203" />
+              </g>
               <!-- Fixed top sighting index triangle -->
               <polygon points="140,6 133,20 147,20" fill="#f0c869" />
 

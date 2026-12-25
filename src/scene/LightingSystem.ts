@@ -136,19 +136,19 @@ export class LightingSystem {
     this.sky.scale.setScalar(4500);
     scene.add(this.sky);
 
-    // Primary Sun Directional Light with crisp PCFSoft shadows fitted to the Meridian
+    // Primary Sun Directional Light with crisp PCFSoft shadows dynamically tracking player/camera
     this.sunLight = new THREE.DirectionalLight('#ffbe7a', 3.35);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(2048, 2048);
     this.sunLight.shadow.camera.near = 10;
-    this.sunLight.shadow.camera.far = 140;
-    const d = 22;
+    this.sunLight.shadow.camera.far = 175;
+    const d = 32;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
     this.sunLight.shadow.bias = -0.0005;
-    this.sunLight.shadow.normalBias = 0.03;
+    this.sunLight.shadow.normalBias = 0.035;
     scene.add(this.sunLight);
     scene.add(this.sunLight.target);
     this.sunLight.target.position.set(0, 2, -1);
@@ -240,6 +240,29 @@ export class LightingSystem {
 
     this.rebuildEnvironmentMap();
     return this.palette;
+  }
+
+  /**
+   * Smoothly follows the player/camera across Ship -> Port Caldera -> Eastern Cliffs -> Old Observatory
+   * on a 1.0m quantized grid so directional sun shadows remain crisp and shimmer-free in every zone.
+   */
+  public updateShadowFocus(focusWorldPos: THREE.Vector3): void {
+    const sx = Math.round(focusWorldPos.x);
+    const sy = Math.round(Math.max(0, focusWorldPos.y));
+    const sz = Math.round(focusWorldPos.z);
+    if (
+      Math.abs(this.sunLight.target.position.x - sx) < 0.5 &&
+      Math.abs(this.sunLight.target.position.y - sy) < 0.5 &&
+      Math.abs(this.sunLight.target.position.z - sz) < 0.5
+    ) {
+      return;
+    }
+    this.sunLight.target.position.set(sx, sy, sz);
+    this.sunLight.position
+      .copy(this.palette.sunDirection)
+      .multiplyScalar(74)
+      .add(this.sunLight.target.position);
+    this.sunLight.target.updateMatrixWorld();
   }
 
   private rebuildEnvironmentMap(): void {

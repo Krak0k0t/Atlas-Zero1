@@ -2186,6 +2186,7 @@ body,
   justify-content: center;
   padding: 20px;
   background: rgba(8, 12, 18, 0.82);
+  pointer-events: auto;
 }
 
 .az-astrolabe-backdrop.is-visible {

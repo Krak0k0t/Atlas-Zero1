@@ -76,6 +76,10 @@ export class AudioManager {
     }
   }
 
+  public getAudioZone(): AudioZone {
+    return this.audioZone;
+  }
+
   public setAudioZone(zone: AudioZone): void {
     this.audioZone = zone;
     if (!this.ctx || !this.initialized) return;
@@ -345,7 +349,13 @@ export class AudioManager {
     if (this.disposed) return;
     const delayMs = 4800 + Math.random() * 5200 - this.maritimeTurnStress * 1800;
     this.creakTimeoutId = window.setTimeout(() => {
-      if (!this.disposed && !this.paused && !document.hidden && this.volume > 0.04) {
+      if (
+        !this.disposed &&
+        !this.paused &&
+        !document.hidden &&
+        this.volume > 0.04 &&
+        this.audioZone === 'ship'
+      ) {
         if (Math.random() < 0.55 + this.maritimeTurnStress * 0.35 + this.maritimeSpeedNorm * 0.15) {
           this.playEffect('creak');
         }
@@ -358,7 +368,13 @@ export class AudioManager {
     if (this.disposed) return;
     const delayMs = 2600 + Math.random() * 3400 - this.maritimeSpeedNorm * 1100;
     this.splashTimeoutId = window.setTimeout(() => {
-      if (!this.disposed && !this.paused && !document.hidden && this.volume > 0.04) {
+      if (
+        !this.disposed &&
+        !this.paused &&
+        !document.hidden &&
+        this.volume > 0.04 &&
+        this.audioZone === 'ship'
+      ) {
         if (this.maritimeSpeedNorm > 0.18 || this.maritimeWindScale > 1.1) {
           this.playHullWaveSplash();
         }
@@ -371,8 +387,16 @@ export class AudioManager {
     if (this.disposed) return;
     const delayMs = 6800 + Math.random() * 5800;
     this.harborBellTimeoutId = window.setTimeout(() => {
-      if (!this.disposed && !this.paused && !document.hidden && this.volume > 0.04 && this.maritimeHarborProx > 0.42) {
-        this.playDistantHarborBell(this.maritimeHarborProx);
+      if (
+        !this.disposed &&
+        !this.paused &&
+        !document.hidden &&
+        this.volume > 0.04 &&
+        this.audioZone !== 'observatory_inside' &&
+        this.maritimeHarborProx > 0.42
+      ) {
+        const bellScale = this.audioZone === 'cliffs' || this.audioZone === 'observatory_dome' ? 0.35 : 1.0;
+        this.playDistantHarborBell(this.maritimeHarborProx * bellScale);
       }
       this.scheduleHarborAmbience();
     }, delayMs);
@@ -451,7 +475,7 @@ export class AudioManager {
         !this.paused &&
         !document.hidden &&
         this.volume > 0.04 &&
-        this.locationMode === 'land'
+        this.audioZone === 'port'
       ) {
         const roll = Math.random();
         if (roll < 0.38) {
